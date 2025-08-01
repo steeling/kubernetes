@@ -430,6 +430,21 @@ type ListOptions struct {
 	// compatibility reasons) and to false otherwise.
 	// +optional
 	SendInitialEvents *bool `json:"sendInitialEvents,omitempty" protobuf:"varint,11,opt,name=sendInitialEvents"`
+
+	// Shard represents the shard number (0-indexed) that this request should be limited to.
+	// Objects are assigned to shards using consistent hashing on the object's UID.
+	// Only objects that hash to this shard will be returned in the list/watch response.
+	// This field is only valid when TotalShards is greater than 0.
+	// If TotalShards is 0 (default), this field is ignored and all objects are returned.
+	// +optional
+	Shard int32 `json:"shard,omitempty" protobuf:"varint,12,opt,name=shard"`
+
+	// TotalShards represents the total number of shards to split the list/watch across.
+	// When set to a value greater than 0, only objects that hash to the specified Shard
+	// will be returned. When 0 (default), sharding is disabled and all objects are returned.
+	// Valid values are 0 or any positive integer.
+	// +optional
+	TotalShards int32 `json:"totalShards,omitempty" protobuf:"varint,13,opt,name=totalShards"`
 }
 
 const (

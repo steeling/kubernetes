@@ -47,6 +47,21 @@ func ValidateListOptions(options *internalversion.ListOptions, isWatchListFeatur
 	if options.SendInitialEvents != nil {
 		allErrs = append(allErrs, field.Forbidden(field.NewPath("sendInitialEvents"), "sendInitialEvents is forbidden for list"))
 	}
+	
+	// Validate shard fields
+	if options.TotalShards < 0 {
+		allErrs = append(allErrs, field.Invalid(field.NewPath("totalShards"), options.TotalShards, "must be non-negative"))
+	}
+	if options.Shard < 0 {
+		allErrs = append(allErrs, field.Invalid(field.NewPath("shard"), options.Shard, "must be non-negative"))
+	}
+	if options.TotalShards > 0 && options.Shard >= options.TotalShards {
+		allErrs = append(allErrs, field.Invalid(field.NewPath("shard"), options.Shard, "must be less than totalShards"))
+	}
+	if options.Shard > 0 && options.TotalShards == 0 {
+		allErrs = append(allErrs, field.Invalid(field.NewPath("shard"), options.Shard, "cannot be set when totalShards is 0"))
+	}
+	
 	return allErrs
 }
 
@@ -72,5 +87,20 @@ func validateWatchOptions(options *internalversion.ListOptions, isWatchListFeatu
 			allErrs = append(allErrs, field.Forbidden(field.NewPath("resourceVersionMatch"), "resourceVersionMatch is forbidden when continue is provided"))
 		}
 	}
+	
+	// Validate shard fields for watch
+	if options.TotalShards < 0 {
+		allErrs = append(allErrs, field.Invalid(field.NewPath("totalShards"), options.TotalShards, "must be non-negative"))
+	}
+	if options.Shard < 0 {
+		allErrs = append(allErrs, field.Invalid(field.NewPath("shard"), options.Shard, "must be non-negative"))
+	}
+	if options.TotalShards > 0 && options.Shard >= options.TotalShards {
+		allErrs = append(allErrs, field.Invalid(field.NewPath("shard"), options.Shard, "must be less than totalShards"))
+	}
+	if options.Shard > 0 && options.TotalShards == 0 {
+		allErrs = append(allErrs, field.Invalid(field.NewPath("shard"), options.Shard, "cannot be set when totalShards is 0"))
+	}
+	
 	return allErrs
 }

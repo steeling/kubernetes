@@ -325,6 +325,12 @@ type ListOptions struct {
 	// event containing a ResourceVersion after which the server
 	// continues streaming events.
 	SendInitialEvents *bool
+	// Shard represents the shard number (0-indexed) that this request should be limited to.
+	// Only objects that hash to this shard will be returned in the list/watch response.
+	Shard int32
+	// TotalShards represents the total number of shards to split the list/watch across.
+	// When 0 (default), sharding is disabled and all objects are returned.
+	TotalShards int32
 }
 
 // DeleteOptions provides the options that may be provided for storage delete operations.

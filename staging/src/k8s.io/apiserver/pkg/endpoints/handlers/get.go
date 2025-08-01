@@ -271,8 +271,14 @@ func ListResource(r rest.Lister, rw rest.Watcher, scope *RequestScope, forceWatc
 			defer func() { cancel() }()
 			watcher, err := rw.Watch(ctx, &opts)
 			if err != nil {
+				metrics.RecordShardedWatchRequest(ctx, opts.Shard, opts.TotalShards, "error")
 				scope.err(err, w, req)
 				return
+			}
+			
+			// Record metrics for sharded watch requests
+			if opts.TotalShards > 0 {
+				metrics.RecordShardedWatchRequest(ctx, opts.Shard, opts.TotalShards, "success")
 			}
 			handler, err := serveWatchHandler(watcher, scope, outputMediaType, req, w, timeout, metrics.CleanListScope(ctx, &opts))
 			if err != nil {
@@ -307,10 +313,18 @@ func ListResource(r rest.Lister, rw rest.Watcher, scope *RequestScope, forceWatc
 		span.AddEvent("About to List from storage")
 		result, err := r.List(ctx, &opts)
 		if err != nil {
+			metrics.RecordShardedListRequest(ctx, opts.Shard, opts.TotalShards, "error")
 			scope.err(err, w, req)
 			return
 		}
 		span.AddEvent("Listing from storage done")
+		
+		// Record metrics for sharded list requests
+		if opts.TotalShards > 0 {
+			metrics.RecordShardedListRequest(ctx, opts.Shard, opts.TotalShards, "success")
+			metrics.RecordShardedListObjectsReturned(ctx, opts.Shard, opts.TotalShards, meta.LenList(result))
+		}
+		
 		defer span.AddEvent("Writing http response done", attribute.Int("count", meta.LenList(result)))
 		transformResponseObject(ctx, scope, req, w, http.StatusOK, outputMediaType, result)
 	}

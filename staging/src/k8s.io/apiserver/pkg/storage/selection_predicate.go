@@ -20,6 +20,7 @@ import (
 	"context"
 
 	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -82,6 +83,8 @@ type SelectionPredicate struct {
 	Limit               int64
 	Continue            string
 	AllowWatchBookmarks bool
+	Shard               int32
+	TotalShards         int32
 }
 
 // Matches returns true if the given object's labels and fields (as
@@ -91,6 +94,22 @@ func (s *SelectionPredicate) Matches(obj runtime.Object) (bool, error) {
 	if s.Empty() {
 		return true, nil
 	}
+	
+	// First check shard filtering
+	if s.TotalShards > 0 {
+		// Get metadata to check shard assignment
+		accessor, err := meta.Accessor(obj)
+		if err != nil {
+			return false, err
+		}
+		
+		// Check if object should be sent based on shard
+		if !ShouldSend(accessor.(metav1.Object), s.Shard, s.TotalShards) {
+			return false, nil
+		}
+	}
+	
+	// Then check label and field selectors
 	labels, fields, err := s.GetAttrs(obj)
 	if err != nil {
 		return false, err
@@ -142,7 +161,7 @@ func (s *SelectionPredicate) MatchesSingle() (string, bool) {
 
 // Empty returns true if the predicate performs no filtering.
 func (s *SelectionPredicate) Empty() bool {
-	return s.Label.Empty() && s.Field.Empty()
+	return s.Label.Empty() && s.Field.Empty() && s.TotalShards == 0
 }
 
 // For any index defined by IndexFields, if a matcher can match only (a subset)
